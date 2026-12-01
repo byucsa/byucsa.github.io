@@ -18,8 +18,10 @@ let limit = PAGE;
 const submit = document.getElementById("submit-role");
 if (CONFIG.SUBMIT_ROLE_URL && !CONFIG.SUBMIT_ROLE_URL.startsWith("[")) {
   submit.href = CONFIG.SUBMIT_ROLE_URL;
-  submit.target = "_blank";
-  submit.rel = "noopener";
+  if (!CONFIG.SUBMIT_ROLE_URL.startsWith("mailto:")) {
+    submit.target = "_blank";
+    submit.rel = "noopener";
+  }
 }
 
 function isSafeUrl(url) {

@@ -16,7 +16,7 @@ export const CONFIG = {
   JOIN_URL: "https://clubs.byu.edu/link/club/18295873486205992",
 
   // Form where members can submit an internship Scout missed.
-  SUBMIT_ROLE_URL: "[submit-role-form-link]",
+  SUBMIT_ROLE_URL: "mailto:byucsa.officers@gmail.com?subject=Internship%20Scout%20role%20submission&body=Company%3A%0ARole%20title%3A%0ALocation%3A%0AApplication%20link%3A%0ADeadline%3A%0APay%20%28if%20listed%29%3A%0AWhy%20it%20fits%20CSA%20%28optional%29%3A%0A%0ASubmitted%20by%3A",
 
   // Luma event calendar. Paste both from Luma (luma.com/home/calendars > your calendar):
   //   LUMA_EMBED_URL: Settings > Embed, the iframe's src (looks like https://luma.com/embed/calendar/cal-.../events)
