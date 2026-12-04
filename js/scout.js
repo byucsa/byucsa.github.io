@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { requireActiveMember, fetchScoutRoles } from "./auth.js";
+import { getMembership, getSession, fetchScoutRoles, fetchScoutStats } from "./auth.js";
 import { fillMemberBar } from "./member.js";
 
 const UTAH = /\b(UT|Utah|Provo|Orem|Lehi|Draper|Sandy|Salt Lake|SLC|Ogden|American Fork|Pleasant Grove|South Jordan|West Jordan|Lindon|Vineyard|Bluffdale|Murray|Cottonwood Heights|Park City|St\.? George|Logan|Springville|Spanish Fork|Saratoga Springs|Eagle Mountain)\b/i;
@@ -241,15 +241,56 @@ function render() {
   allBtn.hidden = rows.length - shown <= PAGE;
 }
 
-function stats() {
-  const set = (k, v) => { document.querySelector(`[data-stat="${k}"]`).textContent = v; };
-  set("open", roles.filter((r) => daysUntil(r.deadline_date) >= 0).length); // passed deadlines don't count
-  set("utah", roles.filter((r) => isUtah(r) && daysUntil(r.deadline_date) >= 0).length);
-  set("soon", roles.filter((r) => { const d = daysUntil(r.deadline_date); return d >= 0 && d <= 14; }).length);
-  const latest = roles.map((r) => r.synced_at).filter(Boolean).sort().pop();
-  set("updated", latest
-    ? new Date(latest).toLocaleDateString("en-US", { month: "short", day: "numeric" })
-    : "Demo");
+// Stats come from a public aggregate (counts only), so the banner shows for
+// everyone — members and non-members alike — without exposing role rows.
+function setStats(s) {
+  const set = (k, v) => { const el = document.querySelector(`[data-stat="${k}"]`); if (el) el.textContent = v; };
+  if (!s) return;
+  set("open", s.open_roles ?? 0);
+  set("utah", s.utah ?? 0);
+  set("soon", s.closing_soon ?? 0);
+  set("updated", s.last_updated
+    ? new Date(s.last_updated).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    : "—");
+}
+
+// Non-members see the page, the banner, and the bottom sections; the role table
+// is replaced with a sign-in prompt.
+function lockRoles(status) {
+  const bar = document.querySelector(".member-bar"); if (bar) bar.hidden = true;
+  const toolbar = document.querySelector(".toolbar"); if (toolbar) toolbar.hidden = true;
+  moreBar.hidden = true;
+  if (count) count.textContent = "";
+  const wrap = document.querySelector(".table-wrap");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  const card = document.createElement("div");
+  card.className = "card";
+  card.style.cssText = "padding:40px 32px;border-radius:8px;text-align:center";
+  const h = document.createElement("p");
+  h.style.cssText = "font-family:var(--font-head);font-weight:700;font-size:19px";
+  h.textContent = "The full role list is for CSA members";
+  const p = document.createElement("p");
+  p.style.cssText = "font-size:15px;color:var(--muted);margin-top:10px;max-width:46ch;margin-left:auto;margin-right:auto";
+  p.textContent = status === "pending"
+    ? "Your membership is still being confirmed. Once your dues show on the roster, every role — with deadlines, pay, and apply links — unlocks right here."
+    : "Join CSA and sign in to see every open role, with deadlines, pay, and apply links. Recruiters: use “Partner with CSA” below to post a role.";
+  const actions = document.createElement("div");
+  actions.style.cssText = "margin-top:22px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap";
+  const login = document.createElement("a");
+  login.className = "btn btn--primary";
+  login.href = "login.html?next=scout.html";
+  login.textContent = status === "pending" ? "Check status" : "Member login";
+  actions.append(login);
+  if (status !== "pending") {
+    const join = document.createElement("a");
+    join.className = "btn btn--outline";
+    join.href = "index.html#join";
+    join.textContent = "Join CSA";
+    actions.append(join);
+  }
+  card.append(h, p, actions);
+  wrap.append(card);
 }
 
 search.addEventListener("input", () => { limit = PAGE; render(); });
@@ -269,14 +310,25 @@ utahToggle.addEventListener("click", () => {
 }
 
 (async () => {
-  const member = await requireActiveMember("scout.html");
-  fillMemberBar(member);
-  try {
-    // Roles whose deadline has passed are hidden. Roles with no listed deadline stay.
-    roles = (await fetchScoutRoles()).filter((r) => daysUntil(r.deadline_date) >= 0);
-    stats();
-    render();
-  } catch (err) {
-    count.textContent = "Couldn't load roles: " + err.message;
+  // Public banner stats for everyone.
+  try { setStats(await fetchScoutStats()); } catch {}
+
+  let membership;
+  try { membership = await getMembership(); } catch { membership = { status: "signed_out" }; }
+
+  if (membership.status === "active") {
+    try {
+      const session = await getSession();
+      fillMemberBar({ ...membership, email: session && session.email });
+    } catch {}
+    try {
+      // Roles whose deadline has passed are hidden. Roles with no listed deadline stay.
+      roles = (await fetchScoutRoles()).filter((r) => daysUntil(r.deadline_date) >= 0);
+      render();
+    } catch (err) {
+      count.textContent = "Couldn't load roles: " + err.message;
+    }
+  } else {
+    lockRoles(membership.status);
   }
 })();

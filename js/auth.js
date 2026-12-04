@@ -211,6 +211,14 @@ export async function fetchScoutRoles() {
   if (error) throw new Error(friendlyError(error));
   return data;
 }
+// Public aggregate counts for the Scout banner (works signed-out; no role data).
+export async function fetchScoutStats() {
+  if (DEMO) return null;
+  const sb = await getClient();
+  const { data, error } = await sb.rpc("scout_stats");
+  if (error) throw new Error(friendlyError(error));
+  return Array.isArray(data) ? data[0] : data;
+}
 
 // Lightweight check for the header (no network): is someone signed in?
 export function hasStoredSession() {
