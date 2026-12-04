@@ -22,8 +22,8 @@ export const CONFIG = {
   //   LUMA_EMBED_URL: Settings > Embed, the iframe's src (looks like https://luma.com/embed/calendar/cal-.../events)
   //   LUMA_CALENDAR_URL: the calendar's public page, used for "Subscribe to calendar"
   // Leave empty to show the placeholder event cards in index.html.
-  LUMA_EMBED_URL: "",
-  LUMA_CALENDAR_URL: "",
+  LUMA_EMBED_URL: "https://luma.com/embed/calendar/cal-M9p1XODJFv1ltzD/events",
+  LUMA_CALENDAR_URL: "https://luma.com/calendar/cal-M9p1XODJFv1ltzD",
 
   // Shown on the pending screen.
   APPROVAL_TIME: "1–2 days",

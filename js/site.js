@@ -40,16 +40,8 @@ if (isLuma(CONFIG.LUMA_CALENDAR_URL)) {
     a.rel = "noopener";
   });
 }
-const list = document.querySelector("[data-events-list]");
-if (list && isLuma(CONFIG.LUMA_EMBED_URL)) {
-  const frame = document.createElement("iframe");
-  frame.src = CONFIG.LUMA_EMBED_URL;
-  frame.title = "CSA upcoming events on Luma";
-  frame.loading = "lazy";
-  frame.className = "luma-embed";
-  frame.setAttribute("allowfullscreen", "");
-  list.replaceWith(frame);
-}
+// The events page's Upcoming and Past lists are filled from the database by
+// js/events.js. The embed is no longer used (Luma's embed hides past events).
 
 // Arriving from another page with a #section link: scroll again once fonts and
 // images have loaded, so late layout shifts don't leave the section out of place.

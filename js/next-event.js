@@ -9,6 +9,10 @@ function isSafeUrl(url) {
   try { return ["https:", "http:"].includes(new URL(url).protocol); } catch { return false; }
 }
 
+function denverDate(d) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
 function when(ev) {
   const start = new Date(ev.starts_at);
   const day = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric" }).format(start);
@@ -26,14 +30,15 @@ function when(ev) {
   let ev;
   try {
     const sb = await getClient();
-    const nowIso = new Date().toISOString();
     const { data, error } = await sb.from("events")
       .select("title, starts_at, ends_at, location, url")
-      .or(`ends_at.gte.${nowIso},and(ends_at.is.null,starts_at.gte.${nowIso})`)
-      .order("starts_at", { ascending: true })
-      .limit(1);
+      .order("starts_at", { ascending: true });
     if (error || !data || !data.length) return;
-    ev = data[0];
+    // Show the soonest event whose day hasn't passed yet: today's event stays
+    // on the card all day (even after it starts), then it rolls to the next one.
+    const today = denverDate(new Date());
+    ev = data.find((e) => e.starts_at && denverDate(new Date(e.starts_at)) >= today);
+    if (!ev) return;
   } catch { return; }
 
   label.textContent = "Next event";
